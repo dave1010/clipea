@@ -17,7 +17,7 @@ setup(
     keywords='cli, ai, assistant, automation',
     license="MIT",
     packages=find_packages(),
-    install_requires=["llm"],
+    install_requires=["llm>=0.28"],
     python_requires=">=3.10",
     package_data={"clipea": ["*.txt", "clipea.zsh"]},
     entry_points={"console_scripts": ["clipea = clipea.__main__:clipea_main"]},
