@@ -1,2 +1,2 @@
-llm==0.12
-setuptools==70.0.0
+llm==0.38
+setuptools==84.2.1
