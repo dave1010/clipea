@@ -44,48 +44,28 @@ def stream_commands(response: llm.Response, command_prefix: str = "") -> None:
         response (llm.Response): LLM's answer to user's prompt
         command_prefix (str, optional): What to write before streaming the commands. Defaults to "".
     """
-    command: str = ""
-    output_file: str = os.getenv("CLIPEA_CMD_OUTPUT_FILE")
-    buffer: str = ""
-    new_line_pos: int
+    output_file = os.getenv("CLIPEA_CMD_OUTPUT_FILE")
+    commands = []
 
-    def process_command():
-        nonlocal command, buffer, new_line_pos
-
-        current_command: str
-        if new_line_pos > 0:
-            current_command = command[2:new_line_pos]
-        else:
-            current_command = command[2:]
-        command = command[new_line_pos + 1:]
-
-        if output_file is not None:
-            buffer += current_command + os.linesep
-        else:
-            clipea.cli.execute_with_prompt(current_command, shell=ENV["shell"])
+    def process_line(line: str) -> None:
+        if line.startswith("$ "):
+            command = line[2:].rstrip("\r")
+            if output_file:
+                commands.append(command)
+            else:
+                clipea.cli.execute_with_prompt(command, shell=ENV["shell"])
 
     print(command_prefix, end="")
+    pending = ""
     for chunk in response:
         print(chunk, end="", flush=True)
-        command += chunk
+        *lines, pending = (pending + chunk).split("\n")
+        for line in lines:
+            process_line(line)
 
-        if (new_line_pos := command.find(os.linesep)) == -1:
-            continue
-        if command.startswith("$ "):
-            process_command()
-        else:
-            command = ""
-
-    # llm CLI put a line feed manually to it's response, but not it's library
-    # We have to do this to manage the case where the model returns a
-    # non-linefeed terminated string.
-    # It also explains why there is a capturing nested function `process_command`
-    if command.startswith("$ "):
+    if pending.startswith("$ "):
         print()
-        process_command()
+        process_line(pending)
 
     if output_file:
-        utils.write_to_file(
-            output_file,
-            ';'.join(buffer.rstrip(os.linesep).split(os.linesep)) + os.linesep,
-        )
+        utils.write_to_file(output_file, ";".join(commands) + os.linesep)
