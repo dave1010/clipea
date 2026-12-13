@@ -15,7 +15,7 @@ def get_input(max_len: int = 1 << 13) -> str:
     """
     data: str = ""
     if not sys.stdin.isatty():
-        data = input()
+        data = sys.stdin.readline(max_len + 2).rstrip("\n")
     if len(data) > max_len:
         raise ValueError(
             f"Error: Input too long! Maximum {max_len} characters allowed.\
